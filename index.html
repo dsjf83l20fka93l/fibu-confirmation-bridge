@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Zahlungslauf bestätigen</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #202124; }
+    main { max-width: 560px; margin: 64px auto; padding: 32px; background: #fff; border-radius: 16px; box-shadow: 0 2px 14px rgba(0,0,0,.1); }
+    .mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #e6f4ea; color: #137333; font-size: 28px; font-weight: 700; }
+    h1 { margin: 18px 0 10px; font-size: 24px; }
+    p { margin: 0; line-height: 1.55; }
+    .muted { margin-top: 22px; color: #5f6368; font-size: 13px; }
+    .error .mark { background: #fce8e6; color: #b3261e; }
+  </style>
+</head>
+<body>
+  <main id="card" aria-live="polite">
+    <div class="mark" id="mark">…</div>
+    <h1 id="title">Bestätigung wird übermittelt</h1>
+    <p id="message">Der Zahlungslauf wird als bei der Bank eingereicht vermerkt.</p>
+    <p class="muted">Dieses Fenster kann danach geschlossen werden.</p>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+      const endpoint = 'https://script.google.com/macros/s/AKfycbzLqalgI0uBAqBqAW7yBpPN_59LPHKJV1vGFtBEn3wCpRCimjXSCWna8Ze_Qdc11shbng/exec';
+      const params = new URLSearchParams(location.search);
+      const batch = params.get('batch') || '';
+      const token = params.get('token') || '';
+      const validBatch = /^[A-Za-z0-9._-]{8,120}$/.test(batch);
+      const validToken = /^[A-Za-z0-9_-]{24,120}$/.test(token);
+      const card = document.getElementById('card');
+      const mark = document.getElementById('mark');
+      const title = document.getElementById('title');
+      const message = document.getElementById('message');
+
+      function fail(text) {
+        card.classList.add('error');
+        mark.textContent = '!';
+        title.textContent = 'Bestätigung nicht möglich';
+        message.textContent = text;
+      }
+
+      if (!validBatch || !validToken) {
+        fail('Der Link ist unvollständig oder ungültig.');
+        return;
+      }
+
+      const target = new URL(endpoint);
+      target.searchParams.set('mode', 'confirm');
+      target.searchParams.set('batch', batch);
+      target.searchParams.set('token', token);
+
+      fetch(target.toString(), {
+        method: 'GET',
+        mode: 'no-cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer'
+      }).then(() => {
+        mark.textContent = '✓';
+        title.textContent = 'Bestätigung gesendet';
+        message.textContent = 'Der Zahlungslauf wurde als bei der Bank eingereicht gemeldet.';
+        history.replaceState(null, '', location.pathname);
+      }).catch(() => {
+        fail('Die Verbindung ist fehlgeschlagen. Bitte den Link später erneut öffnen.');
+      });
+    })();
+  </script>
+</body>
+</html>
